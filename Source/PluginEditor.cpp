@@ -24,6 +24,45 @@ constexpr int knobCentreY = 521;
 // Posiciones de la pantalla (dentro del panel)
 const juce::Rectangle<int> bezelArea { 32, 89, 944, 346 };
 const juce::Rectangle<int> screenArea { 48, 103, 914, 320 };
+
+constexpr float logoTop = 28.0f;
+constexpr float logoHeight = 19.0f;
+
+/** Añade una letra del logo al trazado y devuelve cuánto avanza el cursor. */
+float addLogoLetter (juce::Path& path, char letter, float x)
+{
+    const float w = letter == 'I' ? 2.0f : 16.0f;
+
+    const auto point = [&] (float px, float py)
+    {
+        return juce::Point<float> (x + px, logoTop + py * logoHeight);
+    };
+    const auto move = [&] (float px, float py) { path.startNewSubPath (point (px, py)); };
+    const auto to = [&] (float px, float py) { path.lineTo (point (px, py)); };
+    const auto curve = [&] (float cx, float cy, float px, float py)
+    {
+        path.quadraticTo (point (cx, cy), point (px, py));
+    };
+
+    switch (letter)
+    {
+        case 'S': move (w, 0); to (4, 0); curve (0, 0, 0, 0.25f); curve (0, 0.5f, 4, 0.5f);
+                  to (w - 4, 0.5f); curve (w, 0.5f, w, 0.75f); curve (w, 1, w - 4, 1); to (0, 1); break;
+        case 'P': move (0, 1); to (0, 0); to (w - 5, 0); curve (w, 0, w, 0.28f);
+                  curve (w, 0.56f, w - 5, 0.56f); to (0, 0.56f); break;
+        case 'A': move (0, 1); to (0, 0.4f); curve (0, 0, w * 0.5f, 0); curve (w, 0, w, 0.4f);
+                  to (w, 1); move (0, 0.62f); to (w, 0.62f); break;
+        case 'C': move (w, 0); to (6, 0); curve (0, 0, 0, 0.5f); curve (0, 1, 6, 1); to (w, 1); break;
+        case 'I': move (1, 0); to (1, 1); break;
+        case 'L': move (0, 0); to (0, 1); to (w - 2, 1); break;
+        case 'R': move (0, 1); to (0, 0); to (w - 5, 0); curve (w, 0, w, 0.28f);
+                  curve (w, 0.56f, w - 5, 0.56f); to (0, 0.56f); move (w - 7, 0.56f); to (w, 1); break;
+        case 'X': move (0, 0); to (w, 1); move (w, 0); to (0, 1); break;
+        default: break;
+    }
+
+    return w + 6.0f;
+}
 } // namespace
 
 //==============================================================================
@@ -493,43 +532,14 @@ void MainPanel::drawLogo (juce::Graphics& g) const
     // "SPACIAL RX" dibujado con trazos (igual en cualquier sistema)
     juce::Path title;
     float x = 436.0f;
-    static constexpr float top = 28.0f, h = 19.0f;
-    constexpr float top = 28.0f, h = 19.0f;
 
-    auto letter = [&title, &x] (char ch)
+    for (const char* ch = "SPACIAL RX"; *ch != 0; ++ch)
     {
-        const float w = ch == 'I' ? 2.0f : 16.0f;
-        auto p = [x] (float px, float py) { return juce::Point<float> (x + px, top + py * h); };
-        auto move = [&title, &p] (float px, float py) { title.startNewSubPath (p (px, py)); };
-        auto to = [&title, &p] (float px, float py) { title.lineTo (p (px, py)); };
-        auto curve = [&title, &p] (float cx, float cy, float px, float py) { title.quadraticTo (p (cx, cy), p (px, py)); };
-
-        switch (ch)
-        {
-            case 'S': move (w, 0); to (4, 0); curve (0, 0, 0, 0.25f); curve (0, 0.5f, 4, 0.5f);
-                      to (w - 4, 0.5f); curve (w, 0.5f, w, 0.75f); curve (w, 1, w - 4, 1); to (0, 1); break;
-            case 'P': move (0, 1); to (0, 0); to (w - 5, 0); curve (w, 0, w, 0.28f);
-                      curve (w, 0.56f, w - 5, 0.56f); to (0, 0.56f); break;
-            case 'A': move (0, 1); to (0, 0.4f); curve (0, 0, w * 0.5f, 0); curve (w, 0, w, 0.4f);
-                      to (w, 1); move (0, 0.62f); to (w, 0.62f); break;
-            case 'C': move (w, 0); to (6, 0); curve (0, 0, 0, 0.5f); curve (0, 1, 6, 1); to (w, 1); break;
-            case 'I': move (1, 0); to (1, 1); break;
-            case 'L': move (0, 0); to (0, 1); to (w - 2, 1); break;
-            case 'R': move (0, 1); to (0, 0); to (w - 5, 0); curve (w, 0, w, 0.28f);
-                      curve (w, 0.56f, w - 5, 0.56f); to (0, 0.56f); move (w - 7, 0.56f); to (w, 1); break;
-            case 'X': move (0, 0); to (w, 1); move (w, 0); to (0, 1); break;
-            default: break;
-        }
-
-        x += w + 6.0f;
-    };
-
-    for (char ch : { 'S', 'P', 'A', 'C', 'I', 'A', 'L' })
-        letter (ch);
-
-    x += 8.0f;
-    letter ('R');
-    letter ('X');
+        if (*ch == ' ')
+            x += 8.0f;
+        else
+            x += addLogoLetter (title, *ch, x);
+    }
 
     Theme::glowStroke (g, title, Theme::violet.brighter (0.25f), 3.6f);
 }
