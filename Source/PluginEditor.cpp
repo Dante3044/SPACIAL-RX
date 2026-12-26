@@ -493,6 +493,7 @@ void MainPanel::drawLogo (juce::Graphics& g) const
     // "SPACIAL RX" dibujado con trazos (igual en cualquier sistema)
     juce::Path title;
     float x = 436.0f;
+    static constexpr float top = 28.0f, h = 19.0f;
     constexpr float top = 28.0f, h = 19.0f;
 
     auto letter = [&title, &x] (char ch)
